@@ -9,7 +9,7 @@ print("Collections dropped.");
 
 db.dropDatabase();
 
-// a) si b) - Crearea și Popularea Colecțiilor
+// a) and b) - Creating and Populating the Collections
 
 // DEPARTAMENTE Collection
 // Structure: { id_departament, nume, etaj }
@@ -60,7 +60,7 @@ db.doctori.insertMany([
 print(`Inserted ${db.doctori.countDocuments()} documents into doctori.`);
 
 // -- PACIENTI Collection --
-// Structure: Incapsulare complexa: programari, tratamente, facturi.
+// Structure: Complex encapsulation: appointments, treatments, invoices.
 print("Inserting into 'pacienti' collection...");
 db.pacienti.insertMany([
   {
@@ -135,19 +135,19 @@ print(`Inserted ${db.pacienti.countDocuments()} documents into pacienti.`);
 
 db.getCollectionNames();
 
-// c) modificare și ștergere documente
-// inserarea documentelor a fost realizată mai sus - insertMany
-// stergerea documentelor: db.collectionName.drop();
+// c) modifying and deleting documents
+// inserting the documents was done above - insertMany
+// deleting documents: db.collectionName.drop();
 
 print("\n--- Modifying Documents ---");
-// Update nr de telefon pentru pacientul Popa Alex
+// Update the phone number for the patient Popa Alex
 const updateResultTel = db.pacienti.updateOne(
   { "id_pacient": 1 },
   { $set: { "telefon": "0711223344" } }
 );
 print(`Updated phone for pacient id_pacient: 1. Matched: ${updateResultTel.matchedCount}, Modified: ${updateResultTel.modifiedCount}`);
 
-// Adauga programare pacientului Marin Elena
+// Add an appointment for the patient Marin Elena
 const updateResultProg = db.pacienti.updateOne(
   { "id_pacient": 2 },
   {
@@ -164,7 +164,7 @@ const updateResultProg = db.pacienti.updateOne(
 );
 print(`Added programare for pacient id_pacient: 2. Matched: ${updateResultProg.matchedCount}, Modified: ${updateResultProg.modifiedCount}`);
 
-// Modifica o observatie intr-un tratament incapsulat pentru Pacient Popa Alex
+// Modify an observation in an embedded treatment for the patient Popa Alex
 const updateResultTrat = db.pacienti.updateOne(
   { "id_pacient": 1, "tratamente.id_tratament": 1 },
   { $set: { "tratamente.$.observatii_medicale": "Hipertensiune bine controlata, monitorizare continua." } }
@@ -173,15 +173,15 @@ print(`Updated treatment observation for pacient id_pacient: 1. Matched: ${updat
 
 print("\n--- Deleting Documents ---");
 
-// Sterge pacientul test
+// Delete the test patient
 const deleteResult = db.pacienti.deleteOne({ "cnp": "1990101010101" });
 print(`Deleted patient with CNP 1990101010101. Deleted count: ${deleteResult.deletedCount}`);
 
-// Sterge toti doctorii rezidenti
+// Delete all resident doctors
 const deleteRezidentiResult = db.doctori.deleteMany({ "calificare": "rezident" });
 print(`Deleted rezident doctors. Count: ${deleteRezidentiResult.deletedCount}`);
 
-// d) exemple comenzi pentru interogarea datelor - filtrare si sortare
+// d) examples of commands for querying the data - filtering and sorting
 print("\n1. Find Pacient by CNP (Popa Alex) - Example of basic filtering:");
 const pacientByCnp = db.pacienti.findOne({ "cnp": "1960101123456" });
 printjson(pacientByCnp);

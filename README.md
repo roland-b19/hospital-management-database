@@ -1,113 +1,87 @@
-# bd
-Database
+# Hospital Management Database
 
-Hospital Management System – Database Project
+Relational and NoSQL database design for a hospital: patients, doctors, departments, rooms, appointments and admissions, treatments, medication, medical equipment and invoicing. Built as a university project for a Databases course (Oracle SQL / PL-SQL), with a MongoDB migration at the end.
 
-📌 Overview
+## What is inside
 
-This project is a Database Management System (DBMS) designed for hospital management.
-It handles information related to patients, doctors, appointments, treatments, medical equipment, bills, and departments.
+| Path | Content |
+|------|---------|
+| [`sql/01_schema_and_sample_data.sql`](sql/01_schema_and_sample_data.sql) | Drops, sequences, `CREATE TABLE` statements with constraints, and sample data |
+| [`sql/02_queries_views_and_optimization.sql`](sql/02_queries_views_and_optimization.sql) | Complex queries, `UPDATE`/`DELETE` with subqueries, a complex view with DML examples, outer join / division / top-N queries, relational-algebra query optimisation |
+| [`sql/03_transaction_isolation_levels.sql`](sql/03_transaction_isolation_levels.sql) | Demonstration of the four isolation levels (two-session scripts) |
+| [`nosql/mongodb_migration.js`](nosql/mongodb_migration.js) | The same domain modelled as MongoDB collections, with sample documents |
+| [`docs/`](docs) | Full project report (ER diagram, conceptual and relational schemas, normalisation). **Written in Romanian**, as submitted for the course |
+| [`archive/text-copies/`](archive/text-copies) | Plain-text copies of the scripts, kept for reference |
 
-The main goal is to digitize hospital processes such as scheduling, diagnosis, admission, treatment administration, and billing.
-By using this system, hospitals can improve efficiency, resource management, and quality of patient care.
+## Domain model
 
-⸻
+Main entities: Doctor, Patient, Department, Room, Appointment, Treatment, Medicine, Invoice, Medical Equipment, Specialisation.
+Associative tables: treatment–medicine, treatment–equipment, equipment–department, doctor–specialisation.
 
-👨‍💻 Author
-	•	Boldesco Roland
-	•	University: Informatica, Year I, Semester II
-	•	Group: 143
+Business rules include one department per doctor, unique patient appointments, and rooms that are either private or shared.
 
-⸻
+### Table names (Romanian identifiers)
 
-📂 Project Contents
+The schema keeps the original Romanian identifiers, so the scripts match the report in `docs/`. Glossary:
 
-The project includes the following steps:
-	1.	Real-world model description – hospital departments, patient workflows, emergency & appointment flow.
-	2.	Constraints and business rules – rules for doctors, patients, treatments, and equipment.
-	3.	Entity description – with primary keys and relevant attributes.
-	4.	Relationships description – including cardinalities.
-	5.	Attributes with data types & constraints.
-	6.	Entity-Relationship Diagram (ERD).
-	7.	Conceptual schema.
-	8.	Relational schemas (11+ tables).
-	9.	Normalization up to 3NF.
-	10.	SQL Sequences for generating primary keys.
-	11.	Table creation & data insertion (with sample records).
-	12.	Complex SQL queries (aggregations, subqueries, grouping, functions, top-N analysis).
-	13.	Update & delete operations using subqueries.
-	14.	Complex views with examples of allowed & forbidden LMD operations.
-	15.	Outer-join, division, and top-N queries.
-	16.	Optional optimization task (query optimization & execution plan).
-	17.	Higher normal forms (BCNF, 4NF, 5NF) and denormalization.
-	18.	Isolation levels demonstration.
-	19.	Justification for migration to NoSQL.
+| Identifier | Meaning |
+|------------|---------|
+| `PACIENT` | Patient |
+| `DOCTOR` | Doctor |
+| `DEPARTAMENT` | Department |
+| `SALON` | Hospital room / ward (`Tip`: private or shared) |
+| `PROGRAMARE` | Appointment / admission (`Data_internare` = admission date, `Data_externare` = discharge date) |
+| `TRATAMENT` | Treatment (`Observatii_medicale` = medical notes) |
+| `MEDICAMENT` | Medicine |
+| `ECHIPAMENT_MEDICAL` | Medical equipment |
+| `FACTURA` | Invoice (`Istoric` = history) |
+| `SPECIALIZARE` | Specialisation |
+| `TRATAMENT_MEDICAMENT`, `TRATAMENT_ECHIPAMENT`, `ECHIPAMENT_DEPARTAMENT` | Junction tables |
 
-⸻
+MongoDB collections: `pacienti` (patients), `doctori` (doctors), `departamente` (departments), `medicamente` (medicines), `echipamente_medicale` (medical equipment). Sample values (names, diagnoses) are fictional and in Romanian.
 
-🗄 Database Design
+## Topics covered
 
-Entities
-	•	Doctor (ID, Department, Qualification, Name, Contact)
-	•	Patient (ID, CNP, Personal data, Medical history)
-	•	Department (ID, Name, Floor)
-	•	Appointment (Programare) (ID, Patient, Room, Dates)
-	•	Treatment (ID, Doctor, Patient, Notes)
-	•	Medicine (ID, Administration details)
-	•	Bill (Factura) (ID, Patient, History)
-	•	Room (Salon) (ID, Department, Type: private/shared)
-	•	Medical Equipment (ID, Department)
+- Entity-relationship modelling, conceptual and relational schemas, normalisation (up to 3NF, plus BCNF / 4NF / 5NF discussion and denormalisation)
+- Oracle sequences for primary keys, constraints, views and their DML restrictions
+- Aggregation, correlated subqueries, `CASE`, top-N analysis, outer joins, relational division
+- Query optimisation with relational algebra and execution trees
+- Transaction isolation levels: dirty, non-repeatable and phantom reads
+- Justification and sketch of a migration to a document database (MongoDB)
 
-Associative Tables
-	•	TRATAMENT_MEDICAMENT
-	•	TRATAMENT_ECHIPAMENT
-	•	ECHIPAMENT_DEPARTAMENT
+Example reports: top 3 doctors by medical equipment used, patients hospitalised at least 2 days in shared rooms, departments with above-average hospitalisation time, patients by age category.
 
-⸻
+## How to run
 
-⚙️ Features
-	•	Store patients, doctors, and departments data.
-	•	Manage appointments, hospitalizations, and treatments.
-	•	Assign equipment and medication to treatments.
-	•	Generate and track invoices.
-	•	Enforce business constraints (one doctor per department, unique patient appointments, etc.).
-	•	Provide complex SQL reports:
-	•	Patients hospitalized in shared/private rooms.
-	•	Average hospitalization time per department.
-	•	Doctors ranked by medical equipment usage.
-	•	Patients with specific diagnoses and treatments.
+**Oracle (SQL Developer or SQL*Plus)**
 
-⸻
+1. Run `sql/01_schema_and_sample_data.sql`. It drops any existing tables and sequences first, so the first run prints harmless "does not exist" errors.
+2. Run `sql/02_queries_views_and_optimization.sql` statement by statement to see each result set.
+3. For `sql/03_transaction_isolation_levels.sql`, open two sessions and follow the "Session 1 / Session 2" comments.
 
-🛠 Technologies Used
-	•	Oracle SQL / PL-SQL (DDL, DML, Sequences, Views).
-	•	Entity-Relationship Modeling.
-	•	Normalization (1NF → 5NF, BCNF).
-	•	Relational Algebra.
-	•	NoSQL concepts (for scalability justification).
+**MongoDB**
 
-⸻
+```bash
+mongosh < nosql/mongodb_migration.js
+```
 
-▶️ How to Run
-	1.	Open your Oracle SQL Developer (or compatible SQL environment).
-	2.	Create the sequences from sequences.sql.
-	3.	Create tables using create_tables.sql.
-	4.	Insert sample data using insert_data.sql.
-	5.	Run queries from queries.sql for analysis and reports.
-	6.	Explore advanced queries in complex_queries.sql.
+The script works on the database `spitalMongoDB` and drops its collections before re-creating them. It has not been re-run since the clean-up, so treat it as a reference script.
 
-⸻
+## Tech
 
-📊 Example Queries
-	•	Top 3 doctors by equipment usage
-	•	Patients hospitalized at least 2 days in shared rooms
-	•	Departments with hospitalization time above average
-	•	Patients by age category (minor, adult, senior)
+Oracle SQL / PL-SQL, MongoDB (mongosh), relational algebra.
 
-⸻
+## Possible improvements
 
-🚀 Future Improvements
-	•	Add a web interface for real-time hospital management.
-	•	Integrate with NoSQL (MongoDB) for scalability of unstructured data (medical records, imaging).
-	•	Add role-based access control (admins, doctors, assistants, patients).
-	•	Implement stored procedures for automated billing & notifications.
+- Web interface for hospital staff
+- Role-based access control (admins, doctors, assistants, patients)
+- Stored procedures for automated billing and notifications
+- Document store for unstructured data such as medical records and imaging
+
+## Author
+
+Boldesco Roland, Computer Science student (course project, Year I, Semester II).
+
+## License
+
+[MIT](LICENSE) for the code and scripts. All patient data in the samples is fictional.

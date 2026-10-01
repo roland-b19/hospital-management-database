@@ -1,12 +1,12 @@
--- 12. 5 Cereri complexe care satistac cerinta
+-- 12. 5 Complex queries that satisfy the requirement
 
---Afișați, pentru fiecare departament, numărul de pacienți internați în 2024 și media lungimii observațiilor medicale asociate tratamentelor din acel departament, ordonat dupa numele departamentului.
+--Display, for each department, the number of patients admitted in 2024 and the average length of the medical notes associated with the treatments from that department, ordered by department name.
 -- **********
--- subcereri sincronizate (join 3+ tabele)
--- grupare de date
+-- correlated subqueries (join of 3+ tables)
+-- data grouping
 -- count, avg
 -- length, to_char
--- ordonare
+-- ordering
 select d.nume as departament,
     (
         select count(distinct t.id_pacient)
@@ -29,17 +29,17 @@ select d.nume as departament,
 from departament d
 order by departament;
 
--- Pentru pacienții care au fost internați în saloane comune și au stat spitalizați minimum 2 zile, afișați: 
--- numele complet al pacientului,
--- ziua săptămânii și luna internării,
--- numărul total de zile spitalizate,
--- un indicator textual (weekend/weekday) în funcție de ziua internării.
--- Se va ordona rezultatul după durata internării descrescător.
+-- For the patients who were admitted to shared rooms and were hospitalized for at least 2 days, display: 
+-- the patient's full name,
+-- the day of the week and the month of admission,
+-- the total number of days hospitalized,
+-- a textual indicator (weekend/weekday) depending on the day of admission.
+-- The result will be ordered by length of stay, descending.
 -- **********
--- subcerere nesincronizata in from
+-- non-correlated subquery in from
 -- to_char
 -- case
--- ordonare
+-- ordering
 select p.Nume || ' ' || p.Prenume as Pacient,
     to_char(sub.Data_internare, 'Day') as Zi_Intrare,
     to_char(sub.Data_internare, 'Month') as Luna_Internare,
@@ -56,17 +56,17 @@ join pacient p on p.ID_Pacient = sub.ID_Pacient
 where (sub.Data_externare - sub.Data_internare) >= 2
 order by Nr_Zile desc;
 
--- Afișați saloanele în care media duratei de spitalizare a pacienților este mai mica decât media duratei de spitalizare din toate saloanele.
--- Pentru fiecare salon, afișați:
--- ID-ul salonului,
--- tipul salonului,
--- media zilelor de spitalizare pentru pacienți.
--- Rezultatele să fie ordonate descrescător după media zilelor de spitalizare.
+-- Display the rooms in which the average length of patient hospitalization is lower than the average length of hospitalization across all rooms.
+-- For each room, display:
+-- the room ID,
+-- the room type,
+-- the average number of hospitalization days for patients.
+-- The results must be ordered by average hospitalization days, descending.
 -- **********
--- grupare de date
+-- data grouping
 -- avg
--- subcerere nesincronizata in having
--- ordonare
+-- non-correlated subquery in having
+-- ordering
 select s.ID_Salon, s.Tip,
     round(avg(p.Data_externare - p.Data_internare), 2) as Media_Salon
 from salon s
@@ -77,14 +77,14 @@ having avg(p.Data_externare - p.Data_internare) < (
 )
 order by Media_Salon desc;
 
--- Afișați numele pacienților, istoricul medical (sau “Fara istoric” dacă e NULL), vârsta și categoria de vârstă (minor/adult/senior).
--- Ordonati dupa Categoria de varsta, si in caz de egalitate, dupa numele intreg al pacientului.
+-- Display the patients' names, medical history (or “Fara istoric” (no history) if it is NULL), age and age category (minor/adult/senior).
+-- Order by age category and, in case of a tie, by the patient's full name.
 -- **********
 -- nvl
 -- decode
 -- months_between, sysdate, trunc
 -- case
--- ordonare
+-- ordering
 select p.Nume || ' ' || p.Prenume as Pacient,
     nvl(p.Istoric_medical, 'Fara istoric') as Istoric,
     trunc(months_between(sysdate, p.Data_nasterii)/12) as Varsta,
@@ -101,13 +101,13 @@ select p.Nume || ' ' || p.Prenume as Pacient,
 from pacient p
 order by Categorie, Pacient;
 
--- Afișați primii 3 doctori in functie de numărul total de echipamente medicale utilizate în tratamentele lor sau, in caz de egalitate, dupa numele intreg al doctorului.
+-- Display the top 3 doctors by the total number of medical equipment items used in their treatments or, in case of a tie, by the doctor's full name.
 -- **********
--- bloc cerere with
--- grupare de date
+-- with query block
+-- data grouping
 -- count
--- concatenare
--- ordonare
+-- concatenation
+-- ordering
 with DoctorEchipamente as (
     select d.ID_Doctor, d.Nume || ' ' || d.Prenume as Doctor,
         count(te.ID_Echipament_m) as Nr_Echipamente
@@ -122,8 +122,8 @@ order by Nr_Echipamente desc, Doctor
 fetch first 3 rows only;
 
 
--- 13. Actualizarea si suprimarea datelor folosind subcereri.ALTER
--- a. actualizare - Modifica doza medicamentului pentru tratamentele pacienților care au fost internați în “Cardiologie” si "Oncologie"
+-- 13. Updating and deleting data using subqueries.ALTER
+-- a. update - Modifies the medication dose for the treatments of patients who were admitted to “Cardiologie” (Cardiology) and "Oncologie" (Oncology)
 update tratament_medicament
 set doza = '20mg'
 where id_tratament in (
@@ -136,7 +136,7 @@ where id_tratament in (
     where d.nume in ('Cardiologie', 'Oncologie')
 );
 
--- b. stergere - Elimina echipamentele care sunt folosite (exemplu ipotetic)
+-- b. delete - Removes the equipment that is in use (hypothetical example)
 delete from echipament_medical 
 where id_echipament_m in (
     select distinct id_echipament_m from tratament_echipament
@@ -152,7 +152,7 @@ AND id_echipament_m NOT IN (
     FROM echipament_departament
 );
 
--- c. actualizare - Actualizează calificarea doctorilor care tratează pacienți cu “migrene” în istoric
+-- c. update - Updates the qualification of the doctors who treat patients with “migrene” (migraines) in their history
 update doctor
 set calificare = 'specialist'
 where id_doctor in (
@@ -165,7 +165,7 @@ where id_doctor in (
 commit;
 
 
--- 14. Crearea unei vizualizari complexe si exemple de comenzi LMD
+-- 14. Creating a complex view and examples of DML commands
 create view V_Internari_Detalii_Pacient_Departament as
 select
     P.ID_Pacient,
@@ -186,41 +186,41 @@ join programare PR on P.ID_Pacient = PR.ID_Pacient
 join salon S on PR.ID_Salon = S.ID_Salon
 join departament D on S.ID_Departament = D.ID_Departament;
 
--- Afisare vizualizare
+-- Display the view
 select * from V_INTERNARI_DETALII_PACIENT_DEPARTAMENT;
 
--- Stergere vizualizare, daca este nevoie
+-- Drop the view, if needed
 drop view V_Internari_Detalii_Pacient_Departament;
 
--- Operație LMD permisă: Actualizarea datei de externare pentru o anumită programare.
+-- Allowed DML operation: Updating the discharge date for a given appointment.
 update V_Internari_Detalii_Pacient_Departament
-set Data_externare = to_date('2024-01-06', 'YYYY-MM-DD') -- Noua dată de externare
+set Data_externare = to_date('2024-01-06', 'YYYY-MM-DD') -- New discharge date
 where ID_Programare = 1;
 
--- verificarea actualizării
+-- verifying the update
 select ID_Programare, Data_externare from PROGRAMARE where ID_Programare = 1;
--- Explicație:
--- Coloana Data_externare aparține direct tabelei de bază PROGRAMARE.
--- Clauza where ID_Programare = 1 identifică unic un rând în tabela PROGRAMARE (deoarece ID_Programare este cheia primară).
--- Actualizarea nu creează ambiguități cu privire la tabelele de bază afectate.
+-- Explanation:
+-- The Data_externare column belongs directly to the base table PROGRAMARE.
+-- The where ID_Programare = 1 clause uniquely identifies a row in the PROGRAMARE table (because ID_Programare is the primary key).
+-- The update does not create any ambiguity regarding the affected base tables.
 
 
--- Operație LMD nepermisă: Încercarea de a actualiza direct coloana calculată 'Durata_Zile_Internare'.
--- Această coloană este derivată din (PR.Data_externare - PR.Data_internare) și nu există fizic ca o coloană stocată care poate fi modificată direct.
+-- Disallowed DML operation: Attempting to directly update the computed column 'Durata_Zile_Internare'.
+-- This column is derived from (PR.Data_externare - PR.Data_internare) and does not physically exist as a stored column that can be modified directly.
 update V_Internari_Detalii_Pacient_Departament
 set Durata_Zile_Internare = 10
 where ID_Programare = 1;
--- Această comandă va genera o eroare (https://docs.oracle.com/error-help/db/ora-01733/01733. 00000 -  "virtual column not allowed here" *Cause:    An attempt was made to use an INSERT, UPDATE, or DELETE statement on an expression in a view.)
+-- This command will generate an error (https://docs.oracle.com/error-help/db/ora-01733/01733. 00000 -  "virtual column not allowed here" *Cause:    An attempt was made to use an INSERT, UPDATE, or DELETE statement on an expression in a view.)
 
 commit;
 
 
 -- 15. outer-join, division, top-n
 -- a. outer-join --
--- "Afișați ID-ul, numele și prenumele fiecărui pacient, împreună cu ID-ul programării, data internării și data externării (dacă pacientul are programări), 
--- tipul salonului asociat programării (dacă există salon valid pentru programare) și numele departamentului în care se află salonul (dacă există departament valid pentru salon). 
--- Lista trebuie să includă toți pacienții, indiferent dacă au sau nu programări înregistrate sau dacă detaliile despre salon/departament sunt completate pentru programările existente. 
--- Rezultatele vor fi ordonate după numele și prenumele pacientului, apoi după data internării."
+-- "Display the ID, last name and first name of each patient, together with the appointment ID, admission date and discharge date (if the patient has appointments), 
+-- the type of room associated with the appointment (if there is a valid room for the appointment) and the name of the department in which the room is located (if there is a valid department for the room). 
+-- The list must include all patients, regardless of whether or not they have registered appointments or whether the room/department details are filled in for the existing appointments. 
+-- The results will be ordered by the patient's last name and first name, then by admission date."
 select
     p.ID_Pacient,
     p.Nume as Nume_Pacient,
@@ -237,7 +237,7 @@ left outer join DEPARTAMENT d on s.ID_Departament = d.ID_Departament
 order by p.Nume, p.Prenume, pr.Data_internare;
 
 -- b. division --
--- "Afișați pacienții (ID, Nume, Prenume) care au primit, în cadrul tratamentelor lor, toate medicamentele distincte care au fost utilizate cel puțin o dată în tratamentele efectuate de doctorii din departamentul 'Cardiologie'."
+-- "Display the patients (ID, Nume, Prenume) who received, within their treatments, all the distinct medications that were used at least once in the treatments performed by the doctors of the department 'Cardiologie'."
 with MedicamenteSpecificeDepartament as (
     select distinct tm.ID_Medicament
     from TRATAMENT t
@@ -263,9 +263,9 @@ having
     and (select TotalMedicamente from NumarTotalMedicamenteSpecifice) > 0;
 
 -- c. top-n --
--- "Afișați numele și durata medie de spitalizare (în zile, rotunjită la două zecimale) pentru primele 3 departamente 
--- care au cea mai mare durată medie de spitalizare a pacienților în saloanele respectivelor departamente. Se vor lua în considerare doar programările finalizate (cu dată de internare și externare valide).
--- Ordonarea se va face descrescător după durata medie."
+-- "Display the name and the average hospitalization length (in days, rounded to two decimals) for the top 3 departments 
+-- with the highest average patient hospitalization length in the rooms of those departments. Only completed appointments (with valid admission and discharge dates) will be considered.
+-- The ordering will be by average length, descending."
 with DurataMedieSpitalizarePerDepartament as (
     select
         d.ID_Departament,
@@ -289,9 +289,9 @@ fetch first 3 rows only;
 
 
 -- 16. a) 
--- "Afișați numele și prenumele pacienților, împreună cu numele departamentului în care au fost internați, 
--- pentru toți pacienții care au fost internați în anul 2024 în saloane de tip 'privat'."
--- Cererea initiala - neoptimizata
+-- "Display the last name and first name of the patients, together with the name of the department in which they were admitted, 
+-- for all patients who were admitted in 2024 to rooms of type 'privat' (private)."
+-- The initial query - unoptimized
 select P.Nume, P.Prenume, D.Nume as Nume_Departament
 from PACIENT P
 join PROGRAMARE PR on P.ID_Pacient = PR.ID_Pacient
@@ -300,29 +300,29 @@ join DEPARTAMENT D on S.ID_Departament = D.ID_Departament
 where extract(year from PR.Data_internare) = 2024 and S.Tip = 'privat';
 
 
--- tabele implicate si atribute relevante
+-- involved tables and relevant attributes
 -- PACIENT (ID_Pacient, Nume, Prenume)
 -- PROGRAMARE (ID_Programare, ID_Pacient, ID_Salon, Data_internare)
 -- SALON (ID_Salon, ID_Departament, Tip)
 -- DEPARTAMENT (ID_Departament, Nume AS Nume_Departament)
 
 
--- expresie algebrica initiala - neoptimizata
--- Folosim π pentru proiecție, σ pentru selecție, ⨝ pentru join
+-- initial algebraic expression - unoptimized
+-- We use π for projection, σ for selection, ⨝ for join
 -- π <sub>P.Nume, P.Prenume, D.Nume_Departament</sub> ( σ <sub>extract(year from PR.Data_internare) = 2024 and S.Tip = 'privat'</sub> ( ( ( PACIENT P ⨝<sub>P.ID_Pacient = PR.ID_Pacient</sub> PROGRAMARE PR ) ⨝<sub>PR.ID_Salon = S.ID_Salon</sub> SALON S ) ⨝<sub>S.ID_Departament = D.ID_Departament</sub> DEPARTAMENT D ) )
 
 
--- arbore algebric - neoptimizat
--- Join-urile combină toate atributele tabelelor implicate.
--- Selecția filtrează rândurile.
--- Proiecția finală alege coloanele P.Nume, P.Prenume (din PACIENT) și D.Nume (din DEPARTAMENT, redenumit Nume_Departament).
+-- algebraic tree - unoptimized
+-- The joins combine all the attributes of the involved tables.
+-- The selection filters the rows.
+-- The final projection chooses the columns P.Nume, P.Prenume (from PACIENT) and D.Nume (from DEPARTAMENT, renamed Nume_Departament).
 --          π <sub>P.Nume, P.Prenume, D.Nume_Departament</sub>
 --              |
---              | <- Atribute disponibile: toate din P, PR, S, D care satisfac condițiile de join și selecție
+--              | <- Available attributes: all from P, PR, S, D that satisfy the join and selection conditions
 --              |
 --              σ <sub>extract(year from PR.Data_internare) = 2024 and S.Tip = 'privat'</sub>
 --                    |
---                    | <- Atribute disponibile: toate din P, PR, S, D care satisfac condițiile de join
+--                    | <- Available attributes: all from P, PR, S, D that satisfy the join conditions
 --                    |
 --                    ⨝ <sub>S.ID_Departament = D.ID_Departament</sub>
 --                   /                                        \
@@ -339,7 +339,7 @@ where extract(year from PR.Data_internare) = 2024 and S.Tip = 'privat';
 --        PACIENT P (ID_Pacient, Nume, Prenume)       PROGRAMARE PR (ID_Programare, ID_Pacient, ID_Salon, Data_internare)
 
 
--- Cererea optimizata
+-- The optimized query
 with Pacienti_Proiectati as (
     select ID_Pacient, Nume, Prenume
     from PACIENT
@@ -368,19 +368,19 @@ join Saloane_Filtrate_Proiectate SFP ON PFP.ID_Salon = SFP.ID_Salon
 join Departamente_Proiectate DP ON SFP.ID_Departament = DP.ID_Departament;
 
 
--- expresie algebrică optimizată
--- Fie:
+-- optimized algebraic expression
+-- Let:
 -- PACIENT_opt = π <sub>ID_Pacient, Nume, Prenume</sub> (PACIENT P)
 -- PROGRAMARE_opt = π <sub>ID_Pacient, ID_Salon</sub> ( σ <sub>EXTRACT(YEAR FROM Data_internare) = 2024</sub> (PROGRAMARE PR) )
--- SALON_opt = π <sub>ID_Salon, ID_Departament</sub> ( σ <sub>Tip = 'privat'</sub> (SALON S) ) (Notă: S.Tip nu mai este necesar în proiecția lui SALON_opt deoarece nu apare în rezultatul final, dar este necesar pentru selecția pe SALON)
+-- SALON_opt = π <sub>ID_Salon, ID_Departament</sub> ( σ <sub>Tip = 'privat'</sub> (SALON S) ) (Note: S.Tip is no longer needed in the projection of SALON_opt because it does not appear in the final result, but it is needed for the selection on SALON)
 -- DEPARTAMENT_opt = π <sub>ID_Departament, Nume AS Nume_Departament</sub> (DEPARTAMENT D)
 -- Expresia devine: π <sub>PACIENT_opt.Nume, PACIENT_opt.Prenume, DEPARTAMENT_opt.Nume_Departament</sub> ( ( ( PACIENT_opt ⨝<sub>PACIENT_opt.ID_Pacient = PROGRAMARE_opt.ID_Pacient</sub> PROGRAMARE_opt ) ⨝<sub>PROGRAMARE_opt.ID_Salon = SALON_opt.ID_Salon</sub> SALON_opt ) ⨝<sub>SALON_opt.ID_Departament = DEPARTAMENT_opt.ID_Departament</sub> DEPARTAMENT_opt )
 
 
--- arbore algebric optimizat
+-- optimized algebraic tree
 --                                π <sub>P_opt.Nume, P_opt.Prenume, D_opt.Nume_Departament</sub>
 --                                      |
---                                      | <- Atribute disponibile: P_opt.Nume, P_opt.Prenume, D_opt.Nume_Departament, chei de join
+--                                      | <- Available attributes: P_opt.Nume, P_opt.Prenume, D_opt.Nume_Departament, join keys
 --                                      |
 --                                      ⨝ <sub>S_opt.ID_Departament = D_opt.ID_Departament</sub>
 --                                     /                                              \
@@ -388,27 +388,27 @@ join Departamente_Proiectate DP ON SFP.ID_Departament = DP.ID_Departament;
 --                                   /                                                  \
 --                                  ⨝ <sub>PR_opt.ID_Salon = S_opt.ID_Salon</sub>      (D_opt) π <sub>ID_Departament, Nume AS Nume_Departament</sub>
 --                                 /                                              \                                    |
---                                /                                                \                                   | <- Atribute: ID_Departament, Nume
+--                                /                                                \                                   | <- Attributes: ID_Departament, Nume
 --                               /                                                  \                               DEPARTAMENT D (ID_Departament, Nume)
 --                              ⨝ <sub>P_opt.ID_Pacient = PR_opt.ID_Pacient</sub>    (S_opt) π <sub>ID_Salon, ID_Departament</sub>
 --                             /                \                                        |
---                            /                  \                                       | <- Atribute: ID_Salon, ID_Departament
+--                            /                  \                                       | <- Attributes: ID_Salon, ID_Departament
 --                           /                    \                                      σ <sub>Tip='privat'</sub>                                     
---                          /                      \                                     | <- Atribute: ID_Salon, ID_Departament, Tip
+--                          /                      \                                     | <- Attributes: ID_Salon, ID_Departament, Tip
 --                         /                        \                                    SALON S (ID_Salon, ID_Departament, Tip)            
 --(P_opt) π <sub>ID_Pacient, Nume, Prenume</sub>     (PR_opt) π <sub>ID_Pacient, ID_Salon</sub> 
 --          |                                         |
---          | <- Atribute: ID_Pacient, Nume, Prenume  | <- Atribute: ID_Pacient, ID_Salon
+--          | <- Attributes: ID_Pacient, Nume, Prenume  | <- Attributes: ID_Pacient, ID_Salon
 --          |                                         |
 --      PACIENT P                                     σ <sub>extract(year from Data_internare)=2024</sub>
 --(ID_Pacient, Nume, Prenume)                         |
---                                                    | <- Atribute: ID_Programare, ID_Pacient, ID_Salon, Data_internare
+--                                                    | <- Attributes: ID_Programare, ID_Pacient, ID_Salon, Data_internare
 --                                                    |
 --                                                PROGRAMARE PR (ID_Programare, ID_Pacient, ID_Salon, Data_internare)
 
 
--- 17. b) exemplu de cerinta frecventa
--- afișarea unei liste de programări ale pacienților împreună cu numele complet al pacientului și numele departamentului unde se află salonul acestuia.
+-- 17. b) example of a frequent requirement
+-- displaying a list of patient appointments together with the patient's full name and the name of the department where their room is located.
 select
     PR.ID_Programare,
     PA.Nume || ' ' || PA.Prenume AS Nume_Complet_Pacient,

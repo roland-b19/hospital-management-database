@@ -2,17 +2,17 @@
 Exemplu Ipotetic (Dirty Read - dacă ar fi suportat): Folosim tabelul DOCTOR pentru exemplu.
 
 Sesiunea 1:
--- Începe tranzacția
+-- Start the transaction
 UPDATE DOCTOR SET Calificare = 'stagiar' WHERE ID_Doctor = 1;
--- Nu facem COMMIT incă
+-- We do not COMMIT yet
 
 Sesiunea 2 (setată ipotetic la READ UNCOMMITTED):
--- SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; -- Ipotetic
+-- SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED; -- Hypothetical
 SELECT Calificare FROM DOCTOR WHERE ID_Doctor = 1;
--- Ar returna 'stagiar' (citire necomisă)
+-- Would return 'stagiar' (uncommitted read)
 
 Sesiunea 1 continuă:
-ROLLBACK; -- Anulează modificarea
+ROLLBACK; -- Undo the change
 
 Consecință: T2 a citit valoarea 'stagiar', care nu a fost niciodată confirmată în baza de date. Dacă T2 ar lua decizii bazate pe această valoare, ar fi incorect.
 
@@ -22,9 +22,9 @@ a. Exemplu (Non-Repeatable Read - așa cum s-a demonstrat anterior):
 
 Sesiunea 1:
 SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
--- Citirea inițială
+-- Initial read
 SELECT Telefon FROM PACIENT WHERE ID_Pacient = 1; 
--- Se returnează '0700001111'
+-- Returns '0700001111'
 
 Sesiunea 2:
 SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
@@ -32,7 +32,7 @@ UPDATE PACIENT SET Telefon = '0700009999' WHERE ID_Pacient = 1;
 COMMIT;
 
 Sesiunea 1:
--- A doua citire
+-- Second read
 SELECT Telefon FROM PACIENT WHERE ID_Pacient = 1;
 COMMIT;
 
@@ -41,9 +41,9 @@ b. Exemplu (Phantom Read - așa cum s-a demonstrat anterior):
 
 Sesiunea 1:
 SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
--- Numără pacienții cu numele 'Popa'
+-- Count the patients named 'Popa'
 SELECT COUNT(*) FROM PACIENT WHERE Nume = 'Popa';
--- Returnează 1
+-- Returns 1
 
 Sesiunea 2:
 SET TRANSACTION ISOLATION LEVEL READ COMMITTED;
@@ -52,9 +52,9 @@ VALUES (seq_pacient_id.NEXTVAL, '1900101123000', 'Popa', 'Mihai', '0700008888', 
 COMMIT;
 
 Sesiunea 1:
--- Numără din nou pacienții cu numele 'Popa'
+-- Count the patients named 'Popa' again
 SELECT COUNT(*) FROM PACIENT WHERE Nume = 'Popa';
--- Va returna 2 (o fantomă a apărut).
+-- Will return 2 (a phantom appeared).
 COMMIT;
 
 
@@ -62,13 +62,13 @@ COMMIT;
 Exemplu Ipotetic (REPEATABLE READ standard - dacă ar fi suportat cu posibilitatea de scriere):
 
 Sesiunea 1 - setată la REPEATABLE READ (ipotetic):
--- SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; -- Ipotetic
--- Citirea 1
+-- SET TRANSACTION ISOLATION LEVEL REPEATABLE READ; -- Hypothetical
+-- Read 1
 SELECT Calificare FROM DOCTOR WHERE ID_Doctor = 2;
--- Se returnează 'sef sectie'
--- Citirea 2 (număr de doctori în departamentul 2)
+-- Returns 'sef sectie' (head of department)
+-- Read 2 (number of doctors in department 2)
 SELECT COUNT(*) FROM DOCTOR WHERE ID_Departament = 2;
--- Se returnează 1
+-- Returns 1
 
 Sesiunea 2 - READ COMMITTED:
 UPDATE DOCTOR SET Calificare = 'profesor' WHERE ID_Doctor = 2;
@@ -77,12 +77,12 @@ VALUES (seq_doctor_id.NEXTVAL, 2, 'asistent univ.', 'Marinescu', 'Vlad', '070000
 COMMIT;
 
 Sesiunea 1:
--- Citirea 3
+-- Read 3
 SELECT Calificare FROM DOCTOR WHERE ID_Doctor = 2;
--- Returnează 'sef sectie' (Non-Repeatable Read prevenit)
--- Citirea 4
+-- Returns 'sef sectie' (Non-Repeatable Read prevented)
+-- Read 4
 SELECT COUNT(*) FROM DOCTOR WHERE ID_Departament = 2;
--- Returnează 2 (Phantom Read permis, deoarece Sesiunea 2 a inserat un nou doctor în departamentul 2)
+-- Returns 2 (Phantom Read allowed, because Session 2 inserted a new doctor in department 2)
 -- COMMIT;
 
 
@@ -91,27 +91,27 @@ Exemplu (Prevenirea Phantom Read și conflict la scriere - așa cum s-a demonstr
 
 Sesiunea 1:
 SET TRANSACTION ISOLATION LEVEL SERIALIZABLE;
--- Numără doctorii din departamentul 1
+-- Count the doctors in department 1
 SELECT COUNT(*) FROM DOCTOR WHERE ID_Departament = 1;
--- Returnează 1
+-- Returns 1
 
 Sesiunea 2:
-SET TRANSACTION ISOLATION LEVEL READ COMMITTED; -- Sau SERIALIZABLE
--- Modifică doctorul pe care Sesiunea 1 l-a citit/l-ar putea modifica
+SET TRANSACTION ISOLATION LEVEL READ COMMITTED; -- Or SERIALIZABLE
+-- Modifies the doctor that Session 1 read/might modify
 UPDATE DOCTOR SET Calificare = 'medic primar' WHERE ID_Doctor = 1;
--- Se inserează un nou doctor în departamentul 1
+-- Inserts a new doctor in department 1
 INSERT INTO DOCTOR (ID_Doctor, ID_Departament, Calificare, Nume, Prenume, Telefon, Mail) 
 VALUES (seq_doctor_id.NEXTVAL, 1, 'specialist', 'Georgescu', 'Mihai', '0700000009', 'mihai.g@email.com');
 COMMIT;
 
 Sesiunea 1:
--- Se numără din nou doctorii din departamentul 1
+-- Count the doctors in department 1 again
 SELECT COUNT(*) FROM DOCTOR WHERE ID_Departament = 1;
--- Va returna tot 1 (Phantom Read prevenit, Sesiunea 1 vede snapshot-ul său)
+-- Will still return 1 (Phantom Read prevented, Session 1 sees its own snapshot)
 
--- Încercăm să actualizăm un doctor pe care Sesiunea l-ar fi putut modifica.
+-- We try to update a doctor that Session 1 could have modified.
 UPDATE DOCTOR SET Telefon = '0711111111' WHERE ID_Doctor = 1; 
--- Dacă Sesiunea 1 a modificat și comis rândul pentru ID_Doctor = 1 între timp, acest UPDATE al Sesiunii 1 va eșua cu ORA-08177.
+-- If Session 1 modified and committed the row for ID_Doctor = 1 in the meantime, this UPDATE of Session 1 will fail with ORA-08177.
 COMMIT; 
 
 Observație: Sesiunea 1 nu va vedea noul doctor inserat de Sesiunea 2 în SELECT COUNT(*). Dacă Sesiunea 1 încearcă să facă UPDATE la ID_Doctor = 1 (pe care Sesiunea 2 l-a modificat și comis), Sesiunea 1 va primi ORA-08177, deoarece modificarea Sesiunii 2 a invalidat premisa pe care se baza tranzacția serializabilă a Sesiunii 1.

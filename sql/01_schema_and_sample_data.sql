@@ -1,4 +1,4 @@
--- Drop Table si Sequence, in caz ca ca exista deja create 
+-- Drop tables and sequences, in case they already exist
 DROP TABLE TRATAMENT_MEDICAMENT CASCADE CONSTRAINTS;
 DROP TABLE TRATAMENT_ECHIPAMENT CASCADE CONSTRAINTS;
 DROP TABLE ECHIPAMENT_DEPARTAMENT CASCADE CONSTRAINTS;
@@ -22,7 +22,7 @@ DROP SEQUENCE seq_factura_id;
 DROP SEQUENCE seq_salon_id;
 DROP SEQUENCE seq_echipament_id;
 
--- 10. Secvente
+-- 10. Sequences
 CREATE SEQUENCE seq_doctor_id START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_pacient_id START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_programare_id START WITH 1 INCREMENT BY 1;
@@ -32,8 +32,9 @@ CREATE SEQUENCE seq_medicament_id START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_factura_id START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_salon_id START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE seq_echipament_id START WITH 1 INCREMENT BY 1;
+create sequence seq_specializare_id start with 1 increment by 1;
 
--- 11. Crearea tabelelor si inserarea datelor
+-- 11. Creating the tables and inserting the data
 CREATE TABLE DEPARTAMENT (
     ID_Departament INTEGER PRIMARY KEY,
     Nume VARCHAR(20),
@@ -129,6 +130,19 @@ CREATE TABLE ECHIPAMENT_DEPARTAMENT (
     ID_Echipament_m INTEGER,
     ID_Departament INTEGER,
     PRIMARY KEY (ID_Echipament_m, ID_Departament)
+);
+
+create table Specializare (
+    ID_Specializare INTEGER PRIMARY KEY,
+    Nume VARCHAR(50)
+);
+
+create table Specializare_doctor (
+    ID_Specializare INTEGER,
+    ID_Doctor INTEGER,
+    PRIMARY KEY (ID_Specializare, ID_Doctor),
+    FOREIGN KEY (ID_Specializare) REFERENCES Specializare(ID_Specializare),
+    FOREIGN KEY (ID_Doctor) REFERENCES Doctor(ID_Doctor)
 );
 
 INSERT INTO DEPARTAMENT (ID_Departament, Nume, Etaj) VALUES (seq_departament_id.NEXTVAL, 'Cardiologie', 2);
