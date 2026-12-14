@@ -1,6 +1,6 @@
 # Hospital Management Database
 
-Relational and NoSQL database design for a hospital: patients, doctors, departments, rooms, appointments and admissions, treatments, medication, medical equipment and invoicing. Built as a university project for a Databases course (Oracle SQL / PL-SQL), with a MongoDB migration at the end.
+Relational and NoSQL database design for a hospital: patients, doctors, departments, rooms, appointments and admissions, treatments, medication, medical equipment and invoicing. Built as a university project for a Databases course (Oracle SQL), with a MongoDB migration at the end.
 
 ## What is inside
 
@@ -69,7 +69,7 @@ The script works on the database `spitalMongoDB` and drops its collections befor
 
 ## Tech
 
-Oracle SQL / PL-SQL, MongoDB (mongosh), relational algebra.
+Oracle SQL, MongoDB (mongosh), relational algebra.
 
 ## Possible improvements
 
